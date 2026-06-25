@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Git ブランチ名 ジェネレーター</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+<div class="max-w-2xl mx-auto px-4 py-8">
+  <header class="mb-8">
+    <h1 class="text-3xl font-bold text-green-400 flex items-center gap-3">
+      <span role="img" aria-label="ブランチ">🌿</span> Git ブランチ名 ジェネレーター
+    </h1>
+    <p class="text-gray-400 mt-1">チケット番号・機能説明を入力してブランチ名を自動生成</p>
+  </header>
+
+  <!-- タイプ選択 -->
+  <section class="mb-5" aria-label="ブランチタイプ選択">
+    <label class="block text-sm text-gray-400 mb-2 font-medium">ブランチタイプ</label>
+    <div class="flex flex-wrap gap-2" role="group" aria-label="ブランチタイプ">
+      <button class="type-btn active-type" data-type="feat" onclick="selectType(this)" aria-pressed="true">✨ feat</button>
+      <button class="type-btn" data-type="fix" onclick="selectType(this)" aria-pressed="false">🐛 fix</button>
+      <button class="type-btn" data-type="chore" onclick="selectType(this)" aria-pressed="false">🔧 chore</button>
+      <button class="type-btn" data-type="docs" onclick="selectType(this)" aria-pressed="false">📝 docs</button>
+      <button class="type-btn" data-type="refactor" onclick="selectType(this)" aria-pressed="false">♻️ refactor</button>
+      <button class="type-btn" data-type="test" onclick="selectType(this)" aria-pressed="false">✅ test</button>
+      <button class="type-btn" data-type="hotfix" onclick="selectType(this)" aria-pressed="false">🚑 hotfix</button>
+      <button class="type-btn" data-type="release" onclick="selectType(this)" aria-pressed="false">🚀 release</button>
+    </div>
+  </section>
+
+  <!-- 入力フィールド -->
+  <section class="bg-gray-900 rounded-2xl p-6 border border-gray-800 mb-6" aria-label="ブランチ名の入力">
+    <div class="space-y-4">
+      <div>
+        <label for="ticketNum" class="block text-sm text-gray-400 mb-1 font-medium">チケット番号（任意）</label>
+        <input id="ticketNum" type="text" placeholder="例: 1234, PROJ-42, GH-100"
+          class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-gray-100 font-mono focus:outline-none focus:ring-2 focus:ring-green-500 placeholder-gray-600">
+      </div>
+      <div>
+        <label for="description" class="block text-sm text-gray-400 mb-1 font-medium">機能説明 <span class="text-red-400">*</span></label>
+        <input id="description" type="text" placeholder="例: ユーザー認証機能の追加, add user login page" aria-required="true"
+          class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500 placeholder-gray-600">
+        <p class="text-xs text-gray-600 mt-1">日本語・英語どちらでも入力可。自動でスラグ化します</p>
+      </div>
+
+      <!-- 命名規則カスタマイズ -->
+      <div class="border-t border-gray-800 pt-4">
+        <h3 class="text-sm text-gray-400 font-medium mb-3">命名規則カスタマイズ</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">セパレーター</label>
+            <div class="flex gap-2" role="group" aria-label="セパレーター選択">
+              <button class="sep-btn active-sep" data-sep="/" onclick="selectSep(this)" aria-pressed="true">スラッシュ /</button>
+              <button class="sep-btn" data-sep="-" onclick="selectSep(this)" aria-pressed="false">ハイフン -</button>
+              <button class="sep-btn" data-sep="_" onclick="selectSep(this)" aria-pressed="false">アンダー _</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">単語区切り</label>
+            <div class="flex gap-2" role="group" aria-label="単語区切り選択">
+              <button class="case-btn active-case" data-case="kebab" onclick="selectCase(this)" aria-pressed="true">kebab-case</button>
+              <button class="case-btn" data-case="snake" onclick="selectCase(this)" aria-pressed="false">snake_case</button>
+            </div>
+          </div>
+        </div>
+        <div class="mt-3 flex items-center gap-3">
+          <label class="text-xs text-gray-500">プレフィックス</label>
+          <input id="prefix" type="text" placeholder="なし" maxlength="20"
+            class="bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-gray-200 font-mono w-28 focus:outline-none focus:ring-1 focus:ring-green-600 placeholder-gray-600">
+          <label class="text-xs text-gray-500 ml-2">最大文字数</label>
+          <input id="maxLen" type="number" value="60" min="10" max="200"
+            class="bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-gray-200 font-mono w-16 focus:outline-none focus:ring-1 focus:ring-green-600">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 生成結果 -->
+  <section aria-label="生成されたブランチ名" class="space-y-3">
+    <h2 class="text-lg font-semibold text-gray-300">生成結果</h2>
+    <div id="resultMain" class="bg-gray-900 rounded-xl border border-green-800 p-4">
+      <div class="flex items-center justify-between gap-3">
+        <code id="branchName" class="text-green-300 font-mono text-sm sm:text-base break-all flex-1">feat/add-feature</code>
+        <button onclick="copyMain()" id="copyBtn" class="flex-shrink-0 bg-green-800/50 hover:bg-green-700 text-green-300 text-sm px-3 py-1.5 rounded-lg border border-green-700 font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-green-500" aria-label="ブランチ名をコピー">
+          📋 コピー
+        </button>
+      </div>
+      <div id="lenWarning" class="text-xs text-yellow-400 mt-2 hidden" role="alert"></div>
+    </div>
+
+    <!-- git コマンドプレビュー -->
+    <div class="bg-gray-900 rounded-xl border border-gray-800 p-4">
+      <div class="text-xs text-gray-500 mb-2">git コマンド</div>
+      <div class="flex items-center gap-3 flex-wrap">
+        <code id="gitCmd" class="text-gray-300 font-mono text-xs break-all flex-1"></code>
+        <button onclick="copyCmd()" class="flex-shrink-0 bg-gray-700 hover:bg-gray-600 text-gray-300 text-xs px-2 py-1 rounded border border-gray-600 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-500" aria-label="gitコマンドをコピー">
+          コピー
+        </button>
+      </div>
+    </div>
+
+    <!-- 履歴 -->
+    <div id="historySection" class="hidden">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-sm font-medium text-gray-400">最近の生成履歴</h3>
+        <button onclick="clearHistory()" class="text-xs text-gray-600 hover:text-red-400 transition-colors focus:outline-none focus:ring-1 focus:ring-red-500 rounded">クリア</button>
+      </div>
+      <div id="historyList" class="space-y-1"></div>
+    </div>
+  </section>
+</div>
+
+<style>
+.type-btn { @apply px-3 py-1.5 rounded-lg text-sm font-mono border border-gray-700 bg-gray-800 text-gray-400 hover:bg-gray-700 transition-all focus:outline-none focus:ring-2 focus:ring-green-500; }
+.active-type { @apply bg-green-900/60 border-green-600 text-green-300; }
+.sep-btn { @apply px-2 py-1 rounded text-xs border border-gray-700 bg-gray-800 text-gray-400 hover:bg-gray-700 transition-all focus:outline-none focus:ring-1 focus:ring-green-500; }
+.active-sep { @apply bg-green-900/60 border-green-600 text-green-300; }
+.case-btn { @apply px-2 py-1 rounded text-xs border border-gray-700 bg-gray-800 text-gray-400 hover:bg-gray-700 transition-all font-mono focus:outline-none focus:ring-1 focus:ring-green-500; }
+.active-case { @apply bg-green-900/60 border-green-600 text-green-300; }
+</style>
+
+<script>
+let currentType = 'feat';
+let currentSep = '/';
+let currentCase = 'kebab';
+let history = [];
+
+const japaneseToRoman = {
+  'ユーザー': 'user', 'ログイン': 'login', '認証': 'auth', '機能': 'feature',
+  '追加': 'add', '削除': 'delete', '更新': 'update', '修正': 'fix',
+  'ページ': 'page', '画面': 'screen', 'ボタン': 'button', '設定': 'settings',
+  '一覧': 'list', '詳細': 'detail', 'フォーム': 'form', 'API': 'api',
+  'データベース': 'database', 'テスト': 'test', 'エラー': 'error',
+  'バグ': 'bug', 'パスワード': 'password', 'メール': 'email', 'ドキュメント': 'docs',
+  'リファクタリング': 'refactor', '改善': 'improve', '最適化': 'optimize',
+  'コンポーネント': 'component', 'モーダル': 'modal', 'メニュー': 'menu',
+  '検索': 'search', 'フィルター': 'filter', 'ソート': 'sort', '注文': 'order',
+  '支払い': 'payment', 'カート': 'cart', '商品': 'product', 'ユーザ': 'user',
+};
+
+function slugify(text) {
+  let s = text.trim();
+  // Replace known Japanese words
+  Object.entries(japaneseToRoman).forEach(([jp, en]) => { s = s.replaceAll(jp, ' '+en+' '); });
+  // Remove remaining CJK and special chars
+  s = s.replace(/[　-鿿＀-￯]/g, ' ');
+  s = s.toLowerCase();
+  s = s.replace(/[^a-z0-9\s\-_]/g, ' ');
+  s = s.trim().replace(/\s+/g, currentCase === 'snake' ? '_' : '-');
+  s = s.replace(/[-_]+/g, currentCase === 'snake' ? '_' : '-');
+  s = s.replace(/^[-_]+|[-_]+$/g, '');
+  return s || 'description';
+}
+
+function selectType(btn) {
+  document.querySelectorAll('.type-btn').forEach(b => { b.classList.remove('active-type'); b.setAttribute('aria-pressed','false'); });
+  btn.classList.add('active-type'); btn.setAttribute('aria-pressed','true');
+  currentType = btn.dataset.type;
+  generate();
+}
+function selectSep(btn) {
+  document.querySelectorAll('.sep-btn').forEach(b => { b.classList.remove('active-sep'); b.setAttribute('aria-pressed','false'); });
+  btn.classList.add('active-sep'); btn.setAttribute('aria-pressed','true');
+  currentSep = btn.dataset.sep;
+  generate();
+}
+function selectCase(btn) {
+  document.querySelectorAll('.case-btn').forEach(b => { b.classList.remove('active-case'); b.setAttribute('aria-pressed','false'); });
+  btn.classList.add('active-case'); btn.setAttribute('aria-pressed','true');
+  currentCase = btn.dataset.case;
+  generate();
+}
+
+function generate() {
+  const desc = document.getElementById('description').value;
+  const ticket = document.getElementById('ticketNum').value.trim();
+  const prefix = document.getElementById('prefix').value.trim();
+  const maxLen = parseInt(document.getElementById('maxLen').value) || 60;
+
+  const slug = slugify(desc);
+  const parts = [];
+  if (prefix) parts.push(prefix);
+  parts.push(currentType);
+  if (ticket) {
+    const t = ticket.replace(/[^a-zA-Z0-9\-_]/g,'');
+    parts.push(t);
+  }
+  parts.push(slug);
+
+  let branch = parts.join(currentSep);
+  const lenWarn = document.getElementById('lenWarning');
+  if (branch.length > maxLen) {
+    // truncate at word boundary
+    const maxPart = branch.slice(0, maxLen);
+    const lastSep = Math.max(maxPart.lastIndexOf('-'), maxPart.lastIndexOf('_'), maxPart.lastIndexOf('/'));
+    branch = lastSep > 0 ? maxPart.slice(0, lastSep) : maxPart;
+    lenWarn.textContent = `⚠ ${maxLen}文字を超えたため短縮しました`;
+    lenWarn.classList.remove('hidden');
+  } else {
+    lenWarn.classList.add('hidden');
+  }
+
+  document.getElementById('branchName').textContent = branch;
+  document.getElementById('gitCmd').textContent = `git checkout -b ${branch}`;
+  return branch;
+}
+
+async function copyMain() {
+  const branch = document.getElementById('branchName').textContent;
+  await navigator.clipboard.writeText(branch).catch(()=>{});
+  const btn = document.getElementById('copyBtn');
+  btn.textContent = '✅ コピー済';
+  setTimeout(() => { btn.textContent = '📋 コピー'; }, 2000);
+  // add to history
+  if (!history.includes(branch)) {
+    history.unshift(branch);
+    if (history.length > 10) history.pop();
+    renderHistory();
+  }
+}
+
+async function copyCmd() {
+  const cmd = document.getElementById('gitCmd').textContent;
+  await navigator.clipboard.writeText(cmd).catch(()=>{});
+}
+
+function renderHistory() {
+  const sec = document.getElementById('historySection');
+  const list = document.getElementById('historyList');
+  if (history.length === 0) { sec.classList.add('hidden'); return; }
+  sec.classList.remove('hidden');
+  list.innerHTML = history.map(b => `
+    <div class="flex items-center gap-2 bg-gray-900 rounded px-3 py-1.5 border border-gray-800">
+      <code class="text-green-400 font-mono text-xs flex-1 truncate">${b}</code>
+      <button onclick="copyText('${b}')" class="text-xs text-gray-500 hover:text-green-400 focus:outline-none focus:ring-1 focus:ring-green-500 rounded">コピー</button>
+    </div>`).join('');
+}
+
+async function copyText(t) { await navigator.clipboard.writeText(t).catch(()=>{}); }
+function clearHistory() { history = []; renderHistory(); }
+
+['description','ticketNum','prefix','maxLen'].forEach(id => {
+  document.getElementById(id).addEventListener('input', generate);
+});
+
+generate();
+</script>
+</body>
+</html>
